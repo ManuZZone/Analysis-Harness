@@ -1,0 +1,25 @@
+.defaultHeader,.file{display:flex;align-items:center;gap:12px}
+.defaultHeader{flex-wrap:wrap}
+.default{padding:16px;border:1px solid #e6e4ec;border-radius:9px;background:#faf9fe}
+.default .refreshStatus{margin-top:12px}
+.refreshSetting{margin-top:16px}.refreshSetting strong{font-size:13px}.clock{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}.clock label{font-size:12px;color:#783810}.clock input{font:inherit;padding:6px;border:1px solid #f4dbc6;border-radius:6px;background:white}
+.refreshSwitch{display:inline-flex;align-items:center;gap:8px;min-height:32px;color:#783810;font-size:13px;font-weight:600}
+.refreshSwitch input{appearance:none;display:inline-grid;align-items:center;width:32px;height:18px;margin:0;padding:2px;border:1px solid #a75119;border-radius:16px;background:#fff;cursor:pointer}
+.refreshSwitch input::before{content:'';width:12px;height:12px;border-radius:50%;background:#a75119}
+.refreshSwitch input:checked{background:#a75119;border-color:#a75119}
+.refreshSwitch input:checked::before{justify-self:end;background:#fff}
+.refreshSwitch input:focus-visible{outline:2px solid #a75119;outline-offset:2px}
+.refreshSwitch input:disabled{opacity:.5;cursor:not-allowed}
+.default h2,.sectionHeading h2{font-size:15px;font-weight:700}
+.default p,.sectionHeading p{margin-top:4px;color:#974210;font-size:12px;line-height:1.6}
+.icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:8px;background:#faf8f6;color:#a75119}
+.badge{margin-left:auto;padding:4px 8px;border:1px solid #fff1e5;border-radius:6px;color:#974210;font-size:11px}
+.sectionHeading{margin:32px 0 12px}
+.file{border-bottom:1px solid #e6e4ec;padding:12px 4px}
+.file strong{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}
+.fileSize{color:#974210;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.deleteFile{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:8px;background:transparent;color:#a23139}
+.deleteFile:hover:not(:disabled){background:#fff1f1}
+.progress{display:grid;gap:8px;margin:16px 0;color:#783810;overflow-wrap:anywhere}
+.progress progress{width:100%;height:8px;accent-color:#a75119}
+.notice:not(:empty){margin:12px 0;color:#783810;font-size:13px;overflow-wrap:anywhere}

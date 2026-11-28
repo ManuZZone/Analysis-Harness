@@ -1,0 +1,16 @@
+services:
+  raw:
+    image: postgres:17-bookworm
+    environment: {POSTGRES_DB: snapshot, POSTGRES_PASSWORD: smoke-only, IMPORT_PASS: upload-only, READER_PASS: reader-only}
+    volumes: ['../local/init-raw.sh:/docker-entrypoint-initdb.d/init.sh:ro']
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -h, '127.0.0.1', -U, postgres, -d, snapshot]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  upload:
+    image: ${TEST_WEB_IMAGE:-analysis-harness-web:local}
+    command: [node, scripts/snapshot-server.mjs]
+    volumes: ['./snapshot-http.mjs:/app/tests/snapshot-http.mjs:ro']
+    environment: {PGHOST: raw, PGDATABASE: snapshot, PGUSER: loader, PGPASSWORD: upload-only, SOURCE_UPLOAD_KEY: smoke-test-only-not-a-real-upload-token}

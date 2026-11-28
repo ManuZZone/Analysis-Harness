@@ -1,0 +1,113 @@
+x-app-env: &app-env
+  ANALYTICS_DATABASE_URL: postgres://app:${APP_PASS:?Run ./local/start.sh}@db/workspace
+  RAW_DATABASE_URL: postgres://reader:${READER_PASS:?}@raw/snapshot
+  AUTH_ORIGIN: ${AUTH_ORIGIN:-http://127.0.0.1:3480}
+  OIDC_ISSUER: ${OIDC_ISSUER:-}
+  OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+  OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+  OIDC_EMAIL_DOMAIN: ${OIDC_EMAIL_DOMAIN:-}
+  WORKSPACE_OPERATOR_EMAIL: ${WORKSPACE_OPERATOR_EMAIL:-}
+  LOCAL_ACCESS_KEY: ${LOCAL_ACCESS_KEY:?}
+  WORKSPACE_SEPARATE_WORKER: 'true'
+  DEMO_SHARED_KEY: ${INTERNAL_KEY:?}
+  CODEX_BASE_URL: ${CODEX_BASE_URL:-}
+  CODEX_API_KEY: ${CODEX_API_KEY:-}
+  CODEX_MODEL: ${CODEX_MODEL:-}
+  AGENT_URL: http://agent:8080
+  N8N_API_URL: http://n8n:5678/api/v1
+  N8N_INTERNAL_URL: http://n8n:5678
+  N8N_PUBLIC_URL: ${N8N_PUBLIC_URL:-http://127.0.0.1:5684}
+  N8N_API_KEY: ${N8N_API_KEY:-}
+  N8N_RAW_ID: ${N8N_RAW_ID:-}
+  N8N_MART_ID: ${N8N_MART_ID:-}
+  N8N_HEADER_ID: ${N8N_HEADER_ID:-}
+  WORKSPACE_COPY_WORKER_URL: http://worker:3416
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: workspace
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASS:?}
+      APP_PASS: ${APP_PASS:?}
+      MART_PASS: ${MART_PASS:?}
+    volumes: [app-db:/var/lib/postgresql/data, './local/init-app.sh:/docker-entrypoint-initdb.d/10-app.sh:ro']
+    healthcheck: &pg-health
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U postgres -d "$${POSTGRES_DB}"']
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    networks: [data]
+  raw:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: snapshot
+      POSTGRES_PASSWORD: ${RAW_ADMIN_PASS:?}
+      READER_PASS: ${READER_PASS:?}
+      IMPORT_PASS: ${IMPORT_PASS:?}
+    volumes: [raw-db:/var/lib/postgresql/data, './local/init-raw.sh:/docker-entrypoint-initdb.d/10-raw.sh:ro']
+    healthcheck: *pg-health
+    networks: [data]
+  upload-grants:
+    profiles: [upload]
+    image: postgres:17-bookworm
+    command: [psql, -X, -v, ON_ERROR_STOP=1, -h, raw, -U, postgres, -d, snapshot, -f, /grants.sql]
+    environment: {PGPASSWORD: '${RAW_ADMIN_PASS:?}'}
+    volumes: ['./local/raw-import-grants.sql:/grants.sql:ro']
+    depends_on: {raw: {condition: service_healthy}}
+    networks: [data]
+  upload:
+    profiles: [upload]
+    image: analysis-harness-web:local
+    command: [node, scripts/snapshot-server.mjs]
+    environment: {PGHOST: raw, PGDATABASE: snapshot, PGUSER: loader, PGPASSWORD: '${IMPORT_PASS:?}', SOURCE_UPLOAD_KEY: '${SOURCE_UPLOAD_KEY:-}'}
+    ports: ['127.0.0.1:3481:3481']
+    depends_on: {upload-grants: {condition: service_completed_successfully}}
+    networks: [data, front]
+  migrate:
+    image: analysis-harness-web:local
+    build: .
+    command: [node, scripts/migrate.mjs]
+    environment:
+      ANALYTICS_DATABASE_URL: postgres://app:${APP_PASS:?}@db/workspace
+    depends_on: {db: {condition: service_healthy}}
+    networks: [data]
+  web:
+    image: analysis-harness-web:local
+    build: .
+    environment: *app-env
+    ports: ['127.0.0.1:3480:3000']
+    depends_on: {migrate: {condition: service_completed_successfully}, raw: {condition: service_healthy}}
+    volumes: [sql-control:/run/workspace-sql:ro]
+    networks: [data, broker, front]
+  worker:
+    image: analysis-harness-web:local
+    profiles: [analysis]
+    command: [node, worker.cjs]
+    environment:
+      <<: *app-env
+      COPY_MART_DATABASE_URL: postgres://mart:${MART_PASS:?}@db/workspace
+    depends_on: {migrate: {condition: service_completed_successfully}, raw: {condition: service_healthy}}
+    volumes: [sql-control:/run/workspace-sql:ro]
+    networks: [data, broker, front]
+  n8n:
+    profiles: [analysis]
+    image: n8nio/n8n:2.47.7
+    ports: ['127.0.0.1:5684:5678']
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_KEY:?}
+      N8N_SECURE_COOKIE: 'false'
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+      N8N_VERSION_NOTIFICATIONS_ENABLED: 'false'
+      N8N_SSRF_PROTECTION_ENABLED: 'true'
+      N8N_SSRF_ALLOWED_HOSTNAMES: worker
+    volumes: [n8n-state:/home/node/.n8n]
+    networks: [data, front]
+networks:
+  data: {internal: true}
+  broker: {internal: true}
+  front: {}
+volumes:
+  app-db: {}
+  raw-db: {}
+  n8n-state: {}
+  sql-control: {}

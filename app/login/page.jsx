@@ -1,0 +1,4 @@
+import {appPath} from '../../lib/app-path';
+import styles from './login.module.css';
+export const metadata={title:'Sign in · Analysis Harness'};
+export default async function Login({searchParams}){const {error}=await searchParams;return <main className={styles.page}><section className={styles.panel}><h1>Analysis Harness</h1><p>Your private analytics workspace.</p>{error&&<p className={styles.error} role="alert">Sign-in failed. Check your credentials.</p>}{process.env.LOCAL_ACCESS_KEY && process.env.AUTH_ORIGIN === 'http://127.0.0.1:3480'?<form method="post" action={appPath('/api/auth/local')}><label htmlFor="access">Local access key</label><input id="access" name="key" type="password" required autoComplete="current-password"/><button className={styles.action}>Open workspace</button></form>:<a className={styles.action} href={appPath('/api/auth/login')}>Sign in with your identity provider</a>}</section></main>}

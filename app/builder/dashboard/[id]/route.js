@@ -1,0 +1,3 @@
+import {resourceAccess} from '../../../../lib/ownership';
+import {getDashboard} from '../../../../lib/analytics-store';
+export async function GET(request,{params}){const denied=await resourceAccess('builder',(await params).id);if(denied)return denied;const {id}=await params;const dashboard=await getDashboard(id);if(!dashboard)return new Response('No completed publication yet. Run the workflow and reopen this page.',{status:404});return new Response(dashboard.dashboard_html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox"}});}

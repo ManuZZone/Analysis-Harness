@@ -1,0 +1,5 @@
+FROM docker:28-cli
+RUN apk add --no-cache python3
+WORKDIR /broker
+COPY broker.py bootstrap.sh ./
+ENTRYPOINT ["sh","-ec","export SQL_POSTGRES_IMAGE=$(docker image inspect --format '{{.Id}}' pgvector/pgvector:0.8.6-pg17-trixie); exec python3 broker.py"]

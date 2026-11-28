@@ -1,0 +1,7 @@
+.artifact-reader .artifact-source{background:#f7f6fa;color:#59412f;padding:16px;tab-size:2;line-height:1.65}
+.artifact-source :is(.hljs-keyword,.hljs-selector-tag,.hljs-meta,.hljs-literal){color:#974210}
+.artifact-source :is(.hljs-name,.hljs-title,.hljs-section,.hljs-selector-class){color:#974210}
+.artifact-source :is(.hljs-attr,.hljs-attribute,.hljs-property,.hljs-built_in){color:#87451d}
+.artifact-source :is(.hljs-string,.hljs-regexp,.hljs-template-tag){color:#126552}
+.artifact-source :is(.hljs-number,.hljs-symbol){color:#9c304b}
+.artifact-source .hljs-comment{color:#974210;font-style:italic}

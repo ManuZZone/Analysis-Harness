@@ -1,0 +1,13 @@
+*
+!Dockerfile
+!Sandbox.Dockerfile
+!agent-service.mjs
+!docker.mjs
+!omp-rpc.mjs
+!terminal.mjs
+!workspace.mjs
+!workspace-ops.mjs
+!package.json
+!bun.lock
+!image-mime.mjs
+!AGENTS.md

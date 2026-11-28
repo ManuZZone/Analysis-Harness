@@ -1,0 +1,3 @@
+BEGIN;
+ALTER TABLE dashboard_views ALTER COLUMN agent_job_id DROP NOT NULL;
+COMMIT;
