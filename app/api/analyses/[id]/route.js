@@ -11,7 +11,7 @@ export async function GET(request,{params}){const denied=await resourceAccess('a
   if(new URL(request.url).searchParams.get('preview')==='1')return new Response(details.dashboard.html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"}});
   return Response.json(details);
  }
- catch(error){return Response.json({error:error.message},{status:400});}
+ catch{return Response.json({error:'Unable to load this analysis.'},{status:400,headers:{'Cache-Control':'private, no-store'}});}
 }
 export async function POST(request,{params}){const denied=await resourceAccess('analyses',(await params).id);if(denied)return denied;
  if(request.headers.get('origin')!==authOrigin())return Response.json({error:'Same-origin request required.'},{status:403});
@@ -27,6 +27,6 @@ export async function POST(request,{params}){const denied=await resourceAccess('
   if(body.action==='review')return Response.json(await reviewAnalysis(id));
   if(body.action==='run')return Response.json(await runAnalysis(id,body.runId));
   return Response.json({error:'Unknown analysis action.'},{status:400});
- }catch(error){return Response.json({error:error.message},{status:400});}
+ }catch{return Response.json({error:'Unable to update this analysis.'},{status:400,headers:{'Cache-Control':'private, no-store'}});}
  finally{await lock.query('SELECT pg_advisory_unlock(hashtext($1))',['conversation:'+conversationId]);lock.release();}
 }

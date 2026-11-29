@@ -4,6 +4,10 @@ cd "$(dirname "$0")/.."
 if [ ! -e .env ]; then
  if [ -t 0 ]; then python3 local/setup.py; else python3 local/setup.py --defaults; fi
 fi
+if ! docker compose config >/dev/null; then
+ printf 'Invalid .env or Compose configuration. Run: python3 local/setup.py\n' >&2
+ exit 2
+fi
 docker compose build web
 if grep -Eq '^SOURCE_UPLOAD_KEY=.+$' .env; then
  docker compose --profile upload up -d --no-build web upload
