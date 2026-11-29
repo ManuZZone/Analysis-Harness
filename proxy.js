@@ -8,6 +8,8 @@ const internalPaths=new Set(['/api/internal/source-idle','/api/internal/quick-an
 const fail=(status,error)=>NextResponse.json({error},{status,headers:{'Cache-Control':'private, no-store'}});
 export async function proxy(request){
  const path=request.nextUrl.pathname;
+ const length=Number(request.headers.get('content-length')||0);
+ if(path.startsWith('/api/')&&length>16*1024*1024)return fail(413,'Request body too large.');
  if(path.startsWith('/_next/')||publicPaths.has(path))return NextResponse.next();
  // Existing machine endpoints retain their shared-key validation, never browser-session access.
  if(internalPaths.has(path))return NextResponse.next();
