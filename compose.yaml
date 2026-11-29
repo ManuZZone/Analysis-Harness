@@ -1,6 +1,6 @@
 x-app-env: &app-env
-  ANALYTICS_DATABASE_URL: postgres://app:${APP_PASS:?Run ./local/start.sh}@db/workspace
-  RAW_DATABASE_URL: postgres://reader:${READER_PASS:?}@raw/snapshot
+  ANALYTICS_DATABASE_URL: 'postgres://app:${APP_PASS:?Run ./local/start.sh}@db/workspace'
+  RAW_DATABASE_URL: 'postgres://reader:${READER_PASS:?Run ./local/start.sh}@raw/snapshot'
   AUTH_ORIGIN: ${AUTH_ORIGIN:-http://127.0.0.1:3480}
   OIDC_ISSUER: ${OIDC_ISSUER:-}
   OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
@@ -68,7 +68,7 @@ services:
     build: .
     command: [node, scripts/migrate.mjs]
     environment:
-      ANALYTICS_DATABASE_URL: postgres://app:${APP_PASS:?}@db/workspace
+      ANALYTICS_DATABASE_URL: 'postgres://app:${APP_PASS:?Run ./local/start.sh}@db/workspace'
     depends_on: {db: {condition: service_healthy}}
     networks: [data]
   web:
@@ -85,7 +85,7 @@ services:
     command: [node, worker.cjs]
     environment:
       <<: *app-env
-      COPY_MART_DATABASE_URL: postgres://mart:${MART_PASS:?}@db/workspace
+      COPY_MART_DATABASE_URL: 'postgres://mart:${MART_PASS:?Run ./local/start.sh}@db/workspace'
     depends_on: {migrate: {condition: service_completed_successfully}, raw: {condition: service_healthy}}
     volumes: [sql-control:/run/workspace-sql:ro]
     networks: [data, broker, front]
