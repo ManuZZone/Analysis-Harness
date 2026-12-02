@@ -13,7 +13,7 @@
     "@xterm/xterm": "6.0.0",
     "@yogesharc/thinking-orbs": "0.1.2",
     "highlight.js": "11.12.0",
-    "libpg-query": "^17.8.3",
+    "libpg-query": "^18.3.0",
     "lowlight": "3.3.0",
     "next": "16.4.6",
     "openid-client": "6.9.0",
