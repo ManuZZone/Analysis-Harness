@@ -3,7 +3,7 @@ services:
   sandbox-init:
     image: alpine:3.22
     network_mode: none
-    volumes: [engine-sock:/engine, agent-state:/state, agent-work:/workspaces, sql-control:/control, pool:/pool]
+    volumes: ['engine-sock:/engine', 'agent-state:/state', 'agent-work:/workspaces', 'sql-control:/control', 'pool:/pool']
     command: [sh, -ec, 'chown 1000:1000 /engine /state /workspaces /control /pool; chmod 700 /engine /state /workspaces /pool; chmod 750 /control']
   engine:
     image: docker:28-dind-rootless
@@ -11,7 +11,7 @@ services:
     environment: {DOCKER_TLS_CERTDIR: '', DOCKER_HOST: 'unix:///engine/docker.sock'}
     command: [dockerd, '--host=unix:///engine/docker.sock']
     depends_on: {sandbox-init: {condition: service_completed_successfully}}
-    volumes: [engine-sock:/engine, engine-images:/home/rootless/.local/share/docker, agent-work:/workspaces, pool:/data/workspace/sql-pool]
+    volumes: ['engine-sock:/engine', 'engine-images:/home/rootless/.local/share/docker', 'agent-work:/workspaces', 'pool:/data/workspace/sql-pool']
     networks: [runtime-egress]
     healthcheck:
       test: [CMD, docker, info]
@@ -21,7 +21,7 @@ services:
   runtime-images:
     image: docker:28-cli
     environment: {DOCKER_HOST: 'unix:///engine/docker.sock'}
-    volumes: [engine-sock:/engine, './harness/Sandbox.Dockerfile:/build/Dockerfile:ro']
+    volumes: ['engine-sock:/engine', './harness/Sandbox.Dockerfile:/build/Dockerfile:ro']
     depends_on: {engine: {condition: service_healthy}}
     network_mode: none
     command: [sh, -ec, 'docker build -t analysis-harness-sandbox:local - < /build/Dockerfile && docker pull pgvector/pgvector:0.8.6-pg17-trixie']
@@ -30,7 +30,7 @@ services:
     user: '1000:1000'
     network_mode: none
     environment: {DOCKER_HOST: 'unix:///engine/docker.sock'}
-    volumes: [engine-sock:/engine, sql-control:/data/workspace/sql-control, pool:/data/workspace/sql-pool]
+    volumes: ['engine-sock:/engine', 'sql-control:/data/workspace/sql-control', 'pool:/data/workspace/sql-pool']
     depends_on: {runtime-images: {condition: service_completed_successfully}}
   agent:
     build: ./harness
@@ -42,17 +42,19 @@ services:
       SANDBOX_IMAGE: analysis-harness-sandbox:local
       CODEX_BASE_URL: ${CODEX_BASE_URL:-}
       CODEX_API_KEY: ${CODEX_API_KEY:-}
-    volumes: [engine-sock:/engine, agent-state:/state, agent-work:/workspaces]
+    volumes: ['engine-sock:/engine', 'agent-state:/state', 'agent-work:/workspaces']
     depends_on: {runtime-images: {condition: service_completed_successfully}}
     networks: [broker, agent-egress]
 networks:
   runtime-egress: {}
+  broker: {}
   agent-egress: {}
 volumes:
   engine-sock: {}
   engine-images: {}
   agent-state: {}
   agent-work: {}
+  sql-control: {}
   pool:
     driver: local
     driver_opts: {type: tmpfs, device: tmpfs, o: 'size=2g,nosuid,nodev,noexec'}
