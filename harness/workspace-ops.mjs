@@ -1,6 +1,7 @@
 // Executed by node INSIDE the networkless chat container, not on the broker.
 import {readFile,writeFile,mkdir,realpath,lstat,stat,rm} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
+import {createHash} from 'node:crypto';
 const root='/workspace';
 function path(name){
  if(typeof name!=='string'||!name||name.startsWith('/')||name.split('/').includes('..'))throw Error('Use a relative workspace path.');
@@ -35,6 +36,16 @@ async function artifacts(){
  }
  return out;
 }
+async function collect(){
+ const result={artifacts:await exportsFor(),generatedArtifacts:await artifacts()};
+ if(await exists(path('analysis.json'))){
+  const hasReport=await exists(path('report.mjs'));
+  for(const name of hasReport?['analysis.json','report.mjs']:['analysis.json'])if(/^\/workspace\/(?:sources|uploads)(?:\/|$)/.test(await inside(path(name))))throw Error('Analysis package outside the publishable workspace.');
+  result.analysisPackage={definition:JSON.parse((await read('analysis.json')).toString()),renderer:hasReport?(await read('report.mjs')).toString():null};
+ }
+ return result;
+}
+const fingerprint=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 try{
  const [action]=process.argv.slice(1),parts=[];for await(const chunk of process.stdin)parts.push(chunk);
  const data=parts.length?JSON.parse(Buffer.concat(parts).toString()):{};let result;
@@ -56,13 +67,15 @@ try{
   if(offset<0||value.indexOf(data.oldText,offset+1)>=0)throw Error('oldText must match exactly once.');
   await put(data.path,value.slice(0,offset)+data.newText+value.slice(offset+data.oldText.length));
  }else if(action==='artifacts')result=await artifacts();
- else if(action==='collect'){
-  result={artifacts:await exportsFor(),generatedArtifacts:await artifacts()};
-  if(await exists(path('analysis.json'))){
-   const hasReport=await exists(path('report.mjs'));
-   for(const name of hasReport?['analysis.json','report.mjs']:['analysis.json'])if(/^\/workspace\/(?:sources|uploads)(?:\/|$)/.test(await inside(path(name))))throw Error('Analysis package outside the publishable workspace.');
-   result.analysisPackage={definition:JSON.parse((await read('analysis.json')).toString()),renderer:hasReport?(await read('report.mjs')).toString():null};
+ else if(action==='collect'||action==='fingerprint'){
+  let digest;
+  try{result=await collect();if(action==='fingerprint'||data?.before)digest=fingerprint(result);}
+  catch(error){
+   digest='invalid:'+fingerprint(error.message);
+   if(action!=='fingerprint'&&data?.before!==digest)throw error;
   }
+  if(action==='fingerprint')result=digest;
+  else if(data?.before&&data.before===digest)result=null;
  }else throw Error('Unknown workspace operation.');
  if(result!==undefined)process.stdout.write(JSON.stringify(result));
 }catch(error){console.error(error.message);process.exitCode=1;}

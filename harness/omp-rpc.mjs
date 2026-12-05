@@ -6,12 +6,12 @@ import {mkdir,writeFile} from 'node:fs/promises';
 const LEVELS=['off','minimal','low','medium','high','xhigh','max'];
 
 // The runtime has provider access, never the writable workspace as its cwd or HOME.
-export async function openOmp(root,{model,model_input:input,effort_levels:levels,effort},tools,onEvent){
+export async function openOmp(root,{model,model_input:input,effort_levels:levels,effort,quickTicket},tools,onEvent){
  const home=root+'/home',agent=root+'/config',sessions=root+'/sessions';
  await Promise.all([home,agent,sessions].map(path=>mkdir(path,{recursive:true,mode:0o700})));
  const definition={id:model,name:model,input,contextWindow:128000,maxTokens:32768,reasoning:levels.some(level=>level!=='off'),thinkingLevelMap:Object.fromEntries(LEVELS.map(level=>[level,levels.includes(level)?level:null]))};
  await writeFile(agent+'/models.yml',JSON.stringify({providers:{analytics:{api:'openai-responses',baseUrl:process.env.CODEX_BASE_URL,apiKey:'CODEX_API_KEY',models:[definition]}}}),{mode:0o600});
- const args=['/opt/omp/node_modules/.bin/omp','--mode','rpc','--offline','--no-tools','--no-extensions','--no-skills','--no-rules','--no-context-files','--no-lsp','--no-pty','--no-ui','--no-title','--no-judge','--no-spotlight','--append-system-prompt','/service/AGENTS.md','--model','analytics/'+model,'--thinking',effort,'--session-dir',sessions,'--continue'];
+ const args=['/opt/omp/node_modules/.bin/omp','--mode','rpc','--offline','--no-tools','--no-extensions','--no-skills','--no-rules','--no-context-files','--no-lsp','--no-pty','--no-ui','--no-title','--no-judge','--no-spotlight','--append-system-prompt','/service/AGENTS.md','--model','analytics/'+model,'--thinking',effort,...(quickTicket?['--no-session']:['--session-dir',sessions,'--continue'])];
  const child=spawn('bun',args,{cwd:root,env:{PATH:process.env.PATH,HOME:home,TMPDIR:home,PI_CODING_AGENT_DIR:agent,PI_AUTO_QA:'false',CODEX_API_KEY:process.env.CODEX_API_KEY},stdio:['pipe','pipe','pipe']});
  const waiting=new Map(),runningTools=new Map();let ended=false,turn;
  const closed=new Promise(resolve=>child.once('close',resolve));

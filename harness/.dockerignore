@@ -2,6 +2,7 @@
 !Dockerfile
 !Sandbox.Dockerfile
 !agent-service.mjs
+!turn-result.mjs
 !docker.mjs
 !omp-rpc.mjs
 !terminal.mjs

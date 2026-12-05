@@ -9,5 +9,5 @@ COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=omp /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=omp /opt/omp /opt/omp
 WORKDIR /service
-COPY agent-service.mjs docker.mjs omp-rpc.mjs terminal.mjs workspace.mjs workspace-ops.mjs image-mime.mjs AGENTS.md ./
+COPY agent-service.mjs turn-result.mjs docker.mjs omp-rpc.mjs terminal.mjs workspace.mjs workspace-ops.mjs image-mime.mjs AGENTS.md ./
 CMD ["node", "/service/agent-service.mjs"]
